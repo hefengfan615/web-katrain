@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Web KaTrain 是运行在浏览器中的围棋研究棋盘，支持 SGF 编辑、KataGo 分析、棋谱库存储与离线复盘。"
+    />
+    <meta name="title" content="Web KaTrain 围棋" />
+    <meta
+      name="keywords"
+      content="围棋, 围棋复盘, SGF 编辑器, KataGo 分析, 围棋学习, 网页围棋, 人机对弈, PWA"
+    />
+    <meta name="author" content="Web KaTrain" />
+    <meta name="theme-color" content="#141815" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Web KaTrain 围棋" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!--
+      og:image and twitter:image are absolute, not %BASE_URL%-relative.
+
+      Open Graph requires an absolute URL with a scheme, and the scrapers behave
+      accordingly: %BASE_URL% expands to "/weiqi/" on the deployment, and a
+      link preview asking for summary_large_image was resolving that against
+      nothing and rendering with no image at all. The origin is the one
+      robots.txt and sitemap.xml already publish, and pwaAssets.test.ts pins all
+      three to the same string so it cannot drift to a fourth spelling.
+    -->
+    <meta property="og:title" content="Web KaTrain 围棋" />
+    <meta property="og:description" content="浏览器内的围棋复盘、训练与 KataGo 分析工作区。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hefengfan615.github.io/weiqi/" />
+    <meta property="og:image" content="https://hefengfan615.github.io/weiqi/pwa/screenshot-wide.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="800" />
+    <meta property="og:image:alt" content="Web KaTrain 桌面端围棋研究工作区" />
+    <meta property="og:site_name" content="Web KaTrain 围棋" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Web KaTrain 围棋" />
+    <meta name="twitter:description" content="浏览器内的围棋复盘、训练与 KataGo 分析工作区。" />
+    <meta name="twitter:image" content="https://hefengfan615.github.io/weiqi/pwa/screenshot-wide.png" />
+    <meta name="twitter:image:alt" content="Web KaTrain 桌面端围棋研究工作区" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%pwa/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%pwa/apple-touch-icon.png" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <link rel="canonical" href="https://hefengfan615.github.io/weiqi/" />
+    <title>Web KaTrain 围棋</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

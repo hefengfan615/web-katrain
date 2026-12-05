@@ -1,0 +1,83 @@
+{
+  "id": ".",
+  "name": "Web KaTrain 围棋",
+  "short_name": "围棋 KaTrain",
+  "description": "浏览器内的围棋研究工具，支持 SGF 编辑、KataGo 分析、棋谱库存储与离线复盘。",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "background_color": "#0f1210",
+  "theme_color": "#141815",
+  "orientation": "any",
+  "categories": ["education", "games", "productivity"],
+  "icons": [
+    {
+      "src": "pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "pwa/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "pwa/screenshot-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Web KaTrain 桌面端围棋研究工作区"
+    },
+    {
+      "src": "pwa/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Web KaTrain 移动端棋盘工作区"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "打开研究工作区",
+      "short_name": "棋盘",
+      "description": "在棋盘工作区启动 Web KaTrain。",
+      "url": ".",
+      "icons": [
+        {
+          "src": "pwa/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": ".",
+      "accept": {
+        "application/x-go-sgf": [".sgf"],
+        "text/plain": [".sgf", ".gib", ".ngf"]
+      }
+    }
+  ],
+  "share_target": {
+    "action": ".",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
