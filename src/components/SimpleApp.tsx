@@ -5,17 +5,18 @@ import { useGameStore } from '../store/gameStore';
 import { getPlayerUndoSteps } from '../utils/playerUndo';
 import { readAutoSavedGame, writeAutoSavedGame } from '../utils/autoSave';
 import { generateSgfFromTree, parseSgf } from '../utils/sgf';
+import { readLocalStorage, writeLocalStorage } from '../utils/storage';
 import type { BoardSize, GameRules, KataGoBackendPreference, Player } from '../types';
 
 type PlayMode = 'pvp' | 'pva' | 'aiai';
 
-const SIMPLE_PREFS_KEY = 'weiqi:simple_prefs:v1';
+const SIMPLE_PREFS_KEY = 'web-katrain:simple_prefs:v1';
 
 const readSimplePrefs = (): { playMode: PlayMode; humanColor: Player } => {
   const fallback = { playMode: 'pva' as PlayMode, humanColor: 'black' as Player };
   if (typeof window === 'undefined') return fallback;
   try {
-    const raw = window.localStorage.getItem(SIMPLE_PREFS_KEY);
+    const raw = readLocalStorage(SIMPLE_PREFS_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<{ playMode: PlayMode; humanColor: Player }> | null;
     const playMode = parsed?.playMode;
@@ -171,11 +172,7 @@ export const SimpleApp: React.FC = () => {
   // Keep the chosen mode across reloads as well, otherwise a restored game
   // could immediately continue with an AI move the player did not ask for.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(SIMPLE_PREFS_KEY, JSON.stringify({ playMode, humanColor }));
-    } catch {
-      // Preferences are optional.
-    }
+    writeLocalStorage(SIMPLE_PREFS_KEY, JSON.stringify({ playMode, humanColor }));
   }, [playMode, humanColor]);
 
   // Keep the document theme and language in sync without the old shell.
