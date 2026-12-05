@@ -25,6 +25,9 @@ export const ZH_PART6: Record<string, string> = {
 };
 
 export const ZH_TEMPLATES_EXTRA: Array<[string, string]> = [
+  ["Byo-yomi, {0} remaining, {1} period left", "读秒，剩余 {0}，还有 {1} 次读秒"],
+  ["Byo-yomi, {0} remaining, {1} periods left", "读秒，剩余 {0}，还有 {1} 次读秒"],
+  ["Main time, {0} remaining", "基本用时，剩余 {0}"],
   ["{0} periods left", "剩余 {0} 次读秒"],
   ["{0} period left", "剩余 {0} 次读秒"],
   ["{0} remaining", "剩余 {0}"],

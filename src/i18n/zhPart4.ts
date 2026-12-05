@@ -157,7 +157,6 @@ export const ZH_TEMPLATES: Array<[string, string]> = [
   ["Added {0} setup stone{1} from photo board.", "已从照片棋盘添加 {0} 颗摆子{1}。"],
   ["Alternative: {0} visits, noise {1}.", "替代方案：{0} 次访问，噪声 {1}。"],
   ["Analyzing without {0}: {1} visits.", "在无 {0} 的情况下分析：{1} 次访问。"],
-  ["Board theme: {0}.", "棋盘主题：{0}。"],
   ["Equalize: {0} visits.", "均衡：{0} 次访问。"],
   ["Extra analysis: {0} visits.", "额外分析：{0} 次访问。"],
   ["Game is too large for recovery auto-save ({0}). Save to Library or download SGF to keep changes.", "这局棋太大，无法进行恢复自动存档（{0}）。请保存到棋谱库或下载 SGF 以保留更改。"],

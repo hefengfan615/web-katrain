@@ -4,6 +4,7 @@ import { ZH_PART3 } from './zhPart3';
 import { ZH_PART4, ZH_TEMPLATES } from './zhPart4';
 import { ZH_PART5 } from './zhPart5';
 import { ZH_PART6, ZH_TEMPLATES_EXTRA } from './zhPart6';
+import { ZH_PART7, ZH_TEMPLATES_SEVEN } from './zhPart7';
 
 export const ZH_UI: Record<string, string> = {
   ...ZH_PART1,
@@ -12,9 +13,10 @@ export const ZH_UI: Record<string, string> = {
   ...ZH_PART4,
   ...ZH_PART5,
   ...ZH_PART6,
+  ...ZH_PART7,
 };
 
-const ALL_TEMPLATES = [...ZH_TEMPLATES, ...ZH_TEMPLATES_EXTRA];
+const ALL_TEMPLATES = [...ZH_TEMPLATES_SEVEN, ...ZH_TEMPLATES, ...ZH_TEMPLATES_EXTRA];
 
 const CJK = /[\u3400-\u9fff]/;
 
