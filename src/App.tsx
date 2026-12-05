@@ -1,13 +1,7 @@
-import { Layout } from './components/Layout';
-import { PwaInstallBanner } from './components/PwaInstallBanner';
+import { SimpleApp } from './components/SimpleApp';
 
 function App() {
-  return (
-    <>
-      <Layout />
-      <PwaInstallBanner />
-    </>
-  );
+  return <SimpleApp />;
 }
 
 export default App;
