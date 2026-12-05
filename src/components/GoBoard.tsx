@@ -1993,7 +1993,7 @@ export const GoBoard: React.FC<GoBoardProps> = ({
       return;
     }
 
-    if (uiMode !== 'play' || scoringMode || isEditMode || isSelectingRegionOfInterest) return;
+    if (scoringMode || isEditMode || isSelectingRegionOfInterest) return;
 
     const tapDistance = Math.hypot(endX - start.x, endY - start.y);
     e.preventDefault();
@@ -2012,6 +2012,11 @@ export const GoBoard: React.FC<GoBoardProps> = ({
     }
     if (!pt || board[pt.y]?.[pt.x]) {
       clearPendingTap();
+      return;
+    }
+
+    if (!settings.moveConfirmation) {
+      tryPlayPoint(pt);
       return;
     }
 
@@ -2064,6 +2069,17 @@ export const GoBoard: React.FC<GoBoardProps> = ({
     }
 
     if (answerQuizAt(pt)) return;
+    if (settings.moveConfirmation) {
+      const confirmAction = getTapConfirmAction(pendingTap, pt, currentPlayer, Date.now());
+      if (confirmAction.type === 'commit') {
+        tryPlayPoint(pt);
+        return;
+      }
+      setCursorPt(pt);
+      setPendingTap(confirmAction.pending);
+      schedulePendingTapClear();
+      return;
+    }
     tryPlayPoint(pt);
   };
 

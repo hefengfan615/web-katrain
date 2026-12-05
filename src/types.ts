@@ -160,6 +160,8 @@ export interface GameSettings {
   noteFontScale: number; // Font-size multiplier for the notes panel preview/editor (A- / A+).
   fuzzyStonePlacement: boolean;
   showNextMovePreview: boolean;
+  /** Require a second click/tap on the same point before committing a move. */
+  moveConfirmation: boolean;
   boardTheme: BoardThemeId;
   uiTheme: UiThemeId;
   uiDensity: UiDensityId;

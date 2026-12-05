@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GoBoard } from './GoBoard';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { useGameStore } from '../store/gameStore';
 import { getPlayerUndoSteps } from '../utils/playerUndo';
-import type { BoardSize, GameRules, Player } from '../types';
+import type { BoardSize, GameRules, KataGoBackendPreference, Player } from '../types';
 
 type PlayMode = 'pvp' | 'pva' | 'aiai';
 
@@ -15,17 +15,10 @@ const RULES: Array<{ value: GameRules; label: string }> = [
   { value: 'aga', label: 'AGA 规则' },
   { value: 'new-zealand', label: '新西兰规则' },
 ];
-const AI_RANKS = [
-  { value: 20, label: '入门（20 级）' },
-  { value: 15, label: '初级（15 级）' },
-  { value: 10, label: '中级（10 级）' },
-  { value: 5, label: '中高级（5 级）' },
-  { value: 1, label: '级位（1 级）' },
-  { value: 0, label: '初段（1 段）' },
-  { value: -2, label: '强手（3 段）' },
-  { value: -4, label: '高手（5 段）' },
+const BACKENDS: Array<{ value: KataGoBackendPreference; label: string }> = [
+  { value: 'webgpu', label: 'WebGPU（推荐）' },
+  { value: 'wasm', label: 'WASM（兼容）' },
 ];
-const VISIT_OPTIONS = [100, 300, 800, 2000, 5000];
 
 const playerName = (player: Player): string => (player === 'black' ? '黑' : '白');
 const other = (player: Player): Player => (player === 'black' ? 'white' : 'black');
@@ -80,6 +73,36 @@ export const SimpleApp: React.FC = () => {
   const [handicap, setHandicap] = useState(settings.defaultHandicap);
   const [rules, setRules] = useState<GameRules>(settings.gameRules);
   const [draftKomi, setDraftKomi] = useState(komi);
+  const [visitsDraft, setVisitsDraft] = useState(String(settings.katagoVisits));
+  const [boardPx, setBoardPx] = useState(560);
+  const boardAreaRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the board perfectly square and scaled to whichever axis is smaller,
+  // so intersections, stones and the placement marker stay aligned.
+  useEffect(() => {
+    const area = boardAreaRef.current;
+    if (!area) return;
+    const update = () => {
+      const rect = area.getBoundingClientRect();
+      const next = Math.floor(Math.max(0, Math.min(rect.width, rect.height)));
+      if (next > 0) setBoardPx(next);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(area);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  // The simplified UI plays at full strength ("9 dan"); rank-style weakening
+  // from the earlier build must not linger in stored settings.
+  useEffect(() => {
+    if (settings.aiStrategy !== 'default') updateSettings({ aiStrategy: 'default' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Keep the document theme and language in sync without the old shell.
   useEffect(() => {
@@ -144,8 +167,21 @@ export const SimpleApp: React.FC = () => {
   const handleScore = useCallback(async () => {
     setScoreBusy(true);
     try {
+      // Counting a position must not race an AI move: pause the engine and let
+      // any reply that is already in flight land before reading the board.
+      if (playMode !== 'pvp') {
+        setPausedAi(true);
+        useGameStore.setState({ isAiPlaying: false });
+        for (let i = 0; i < 60 && useGameStore.getState().isAiThinking; i += 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, 100));
+        }
+      }
+      if (!useGameStore.getState().settings.analysisShowOwnership) {
+        updateSettings({ analysisShowOwnership: true });
+      }
       if (!useGameStore.getState().isAnalysisMode) toggleAnalysisMode();
-      await runAnalysis({ force: true, visits: 300 });
+      const visits = Math.max(50, Math.min(useGameStore.getState().settings.katagoVisits, 2000));
+      await runAnalysis({ force: true, visits });
       const result = useGameStore.getState().analysisData;
       if (!result) {
         setScoreText('暂时无法估算目数');
@@ -157,10 +193,18 @@ export const SimpleApp: React.FC = () => {
     } finally {
       setScoreBusy(false);
     }
-  }, [runAnalysis, toggleAnalysisMode]);
+  }, [playMode, runAnalysis, toggleAnalysisMode, updateSettings]);
 
-  const handleTogglePause = useCallback(() => {
-    setPausedAi((wasPaused) => {
+  const commitVisits = useCallback(() => {
+    const parsed = Math.round(Number(visitsDraft));
+    if (Number.isFinite(parsed) && parsed > 0) {
+      updateSettings({ katagoVisits: Math.min(200000, parsed) });
+    } else {
+      setVisitsDraft(String(useGameStore.getState().settings.katagoVisits));
+    }
+  }, [visitsDraft, updateSettings]);
+
+  const handleTogglePause = useCallback(() => {    setPausedAi((wasPaused) => {
       const nextPaused = !wasPaused;
       if (playMode !== 'pvp') {
         useGameStore.setState({
@@ -242,11 +286,11 @@ export const SimpleApp: React.FC = () => {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 items-center justify-center p-2">
-          <div
-            className="relative aspect-square"
-            style={{ width: 'min(94vw, 100%, calc(100dvh - 230px), 780px)' }}
-          >
+        <div
+          ref={boardAreaRef}
+          className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2"
+        >
+          <div className="relative shrink-0" style={{ width: boardPx, height: boardPx }}>
             <GoBoard
               hoveredMove={null}
               onHoverMove={() => {}}
@@ -306,13 +350,13 @@ export const SimpleApp: React.FC = () => {
           >
             新对局
           </button>
-          {playMode === 'aiai' && (
+          {playMode !== 'pvp' && (
             <button
               type="button"
               className="rounded-md border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-4 py-2 text-sm enabled:hover:bg-[var(--ui-surface-2)]"
               onClick={handleTogglePause}
             >
-              {pausedAi ? '继续 AI 对弈' : '暂停 AI 对弈'}
+              {pausedAi ? '继续 AI' : playMode === 'aiai' ? '暂停 AI 对弈' : '暂停 AI'}
             </button>
           )}
         </footer>
@@ -403,30 +447,41 @@ export const SimpleApp: React.FC = () => {
             <section className="mt-5 space-y-3">
               <h3 className="text-sm font-semibold text-[var(--ui-text-muted)]">AI 与引擎</h3>
               <label className="flex items-center justify-between gap-3 text-sm">
-                AI 棋力
+                计算后端
                 <select
                   className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
-                  value={settings.aiRankKyu}
+                  value={settings.katagoBackend}
                   onChange={(event) => {
-                    updateSettings({ aiStrategy: 'rank', aiRankKyu: Number(event.target.value) });
+                    updateSettings({ katagoBackend: event.target.value as KataGoBackendPreference });
                   }}
                 >
-                  {AI_RANKS.map((rank) => (
-                    <option key={rank.value} value={rank.value}>{rank.label}</option>
+                  {BACKENDS.map((backend) => (
+                    <option key={backend.value} value={backend.value}>{backend.label}</option>
                   ))}
                 </select>
               </label>
+              <p className="text-xs text-[var(--ui-text-muted)]">
+                WebGPU 更快；浏览器不支持时会自动回退到 WASM。切换后下一次 AI 落子或分析生效。
+              </p>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span>AI 棋力</span>
+                <span className="text-[var(--ui-text-muted)]">默认最强（约 9 段强度）</span>
+              </div>
               <label className="flex items-center justify-between gap-3 text-sm">
-                引擎思考量
-                <select
-                  className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
-                  value={settings.katagoVisits}
-                  onChange={(event) => updateSettings({ katagoVisits: Number(event.target.value) })}
-                >
-                  {VISIT_OPTIONS.map((visits) => (
-                    <option key={visits} value={visits}>{visits} 次</option>
-                  ))}
-                </select>
+                思考次数
+                <input
+                  type="number"
+                  min={1}
+                  max={200000}
+                  step={100}
+                  className="w-28 rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
+                  value={visitsDraft}
+                  onChange={(event) => setVisitsDraft(event.target.value)}
+                  onBlur={commitVisits}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') commitVisits();
+                  }}
+                />
               </label>
               <label className="flex items-center justify-between gap-3 text-sm">
                 实时分析
@@ -441,6 +496,17 @@ export const SimpleApp: React.FC = () => {
                 />
               </label>
               <label className="flex items-center justify-between gap-3 text-sm">
+                落子确认
+                <input
+                  type="checkbox"
+                  checked={settings.moveConfirmation}
+                  onChange={(event) => updateSettings({ moveConfirmation: event.target.checked })}
+                />
+              </label>
+              <p className="text-xs text-[var(--ui-text-muted)]">
+                开启后需要在同一交叉点连续点击两次才落子，避免误触。
+              </p>
+              <label className="flex items-center justify-between gap-3 text-sm">
                 显示坐标
                 <input
                   type="checkbox"
@@ -454,7 +520,10 @@ export const SimpleApp: React.FC = () => {
               <button
                 type="button"
                 className="rounded-md border border-[var(--ui-border)] px-4 py-2 text-sm"
-                onClick={() => setSettingsOpen(false)}
+                onClick={() => {
+                  commitVisits();
+                  setSettingsOpen(false);
+                }}
               >
                 完成
               </button>
@@ -462,6 +531,7 @@ export const SimpleApp: React.FC = () => {
                 type="button"
                 className="rounded-md border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--ui-accent)]"
                 onClick={() => {
+                  commitVisits();
                   setSettingsOpen(false);
                   handleNewGame();
                 }}

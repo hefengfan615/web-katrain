@@ -1337,6 +1337,7 @@ const defaultSettings: GameSettings = {
   noteFontScale: 1,
   fuzzyStonePlacement: true,
   showNextMovePreview: true,
+  moveConfirmation: true,
   boardTheme: 'hikaru',
   // 'system' resolves to noir/light per the device's color-scheme preference.
   uiTheme: 'system',
