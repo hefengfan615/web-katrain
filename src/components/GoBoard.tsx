@@ -3071,8 +3071,8 @@ export const GoBoard: React.FC<GoBoardProps> = ({
     const d = toDisplay(pendingTap.x, pendingTap.y);
     const size = Math.max(22, Math.min(34, cellSize * 0.72));
     return {
-      left: originX + d.x * cellSize + cellSize * 0.18,
-      top: originY + d.y * cellSize - cellSize * 0.82,
+      left: originX + d.x * cellSize - size / 2,
+      top: originY + d.y * cellSize - size / 2,
       size,
     };
   }, [board, cellSize, currentPlayer, originX, originY, pendingTap, toDisplay]);

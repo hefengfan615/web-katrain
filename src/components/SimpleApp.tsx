@@ -3,9 +3,31 @@ import { GoBoard } from './GoBoard';
 import { PwaInstallBanner } from './PwaInstallBanner';
 import { useGameStore } from '../store/gameStore';
 import { getPlayerUndoSteps } from '../utils/playerUndo';
+import { readAutoSavedGame, writeAutoSavedGame } from '../utils/autoSave';
+import { generateSgfFromTree, parseSgf } from '../utils/sgf';
 import type { BoardSize, GameRules, KataGoBackendPreference, Player } from '../types';
 
 type PlayMode = 'pvp' | 'pva' | 'aiai';
+
+const SIMPLE_PREFS_KEY = 'weiqi:simple_prefs:v1';
+
+const readSimplePrefs = (): { playMode: PlayMode; humanColor: Player } => {
+  const fallback = { playMode: 'pva' as PlayMode, humanColor: 'black' as Player };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(SIMPLE_PREFS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<{ playMode: PlayMode; humanColor: Player }> | null;
+    const playMode = parsed?.playMode;
+    const humanColor = parsed?.humanColor;
+    return {
+      playMode: playMode === 'pvp' || playMode === 'pva' || playMode === 'aiai' ? playMode : fallback.playMode,
+      humanColor: humanColor === 'black' || humanColor === 'white' ? humanColor : fallback.humanColor,
+    };
+  } catch {
+    return fallback;
+  }
+};
 
 const BOARD_SIZES: BoardSize[] = [9, 13, 19];
 const RULES: Array<{ value: GameRules; label: string }> = [
@@ -61,21 +83,63 @@ export const SimpleApp: React.FC = () => {
   const runAnalysis = useGameStore((state) => state.runAnalysis);
   const updateSettings = useGameStore((state) => state.updateSettings);
   const clearNotification = useGameStore((state) => state.clearNotification);
+  const loadGame = useGameStore((state) => state.loadGame);
+  const navigateEnd = useGameStore((state) => state.navigateEnd);
 
-  const [playMode, setPlayMode] = useState<PlayMode>('pva');
-  const [humanColor, setHumanColor] = useState<Player>('black');
+  const [playMode, setPlayMode] = useState<PlayMode>(() => readSimplePrefs().playMode);
+  const [humanColor, setHumanColor] = useState<Player>(() => readSimplePrefs().humanColor);
   const [pausedAi, setPausedAi] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [scoreText, setScoreText] = useState<string | null>(null);
   const [scoreBusy, setScoreBusy] = useState(false);
   const [showTerritory, setShowTerritory] = useState(false);
+  const scoredAtMoveCountRef = useRef<number | null>(null);
   const [boardSize, setBoardSize] = useState<BoardSize>(settings.defaultBoardSize);
   const [handicap, setHandicap] = useState(settings.defaultHandicap);
   const [rules, setRules] = useState<GameRules>(settings.gameRules);
   const [draftKomi, setDraftKomi] = useState(komi);
-  const [visitsDraft, setVisitsDraft] = useState(String(settings.katagoVisits));
+  const [thinkSecondsDraft, setThinkSecondsDraft] = useState(String(Math.round(settings.katagoMaxTimeMs / 1000)));
   const [boardPx, setBoardPx] = useState(560);
   const boardAreaRef = useRef<HTMLDivElement | null>(null);
+  const restoredRef = useRef(false);
+
+  // Bring back the position from the last visit. The auto-save is the same
+  // store the old shell used, so nothing is lost by dropping that shell.
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    const snapshot = readAutoSavedGame();
+    if (!snapshot) return;
+    try {
+      loadGame(parseSgf(snapshot.sgf));
+      navigateEnd();
+    } catch {
+      // A damaged snapshot should not stop the app from starting.
+    }
+  }, [loadGame, navigateEnd]);
+
+  // Persist after every move and once more when the page is hidden, so a
+  // reload or a closed tab returns to this exact position.
+  useEffect(() => {
+    const write = () => {
+      try {
+        writeAutoSavedGame(generateSgfFromTree(useGameStore.getState().rootNode));
+      } catch {
+        // Storage can be full or unavailable; playing on still works.
+      }
+    };
+    const timeout = window.setTimeout(write, 600);
+    const writeOnHide = () => {
+      if (document.visibilityState === 'hidden') write();
+    };
+    window.addEventListener('pagehide', write);
+    document.addEventListener('visibilitychange', writeOnHide);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('pagehide', write);
+      document.removeEventListener('visibilitychange', writeOnHide);
+    };
+  }, [moveHistory.length]);
 
   // Keep the board perfectly square and scaled to whichever axis is smaller,
   // so intersections, stones and the placement marker stay aligned.
@@ -103,6 +167,16 @@ export const SimpleApp: React.FC = () => {
     if (settings.aiStrategy !== 'default') updateSettings({ aiStrategy: 'default' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the chosen mode across reloads as well, otherwise a restored game
+  // could immediately continue with an AI move the player did not ask for.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIMPLE_PREFS_KEY, JSON.stringify({ playMode, humanColor }));
+    } catch {
+      // Preferences are optional.
+    }
+  }, [playMode, humanColor]);
 
   // Keep the document theme and language in sync without the old shell.
   useEffect(() => {
@@ -190,19 +264,35 @@ export const SimpleApp: React.FC = () => {
       const win = (result.rootWinRate * 100).toFixed(1);
       setScoreText(`${formatScoreLead(result.rootScoreLead)} · 黑胜率 ${win}%`);
       setShowTerritory(true);
+      scoredAtMoveCountRef.current = useGameStore.getState().moveHistory.length;
     } finally {
       setScoreBusy(false);
     }
   }, [playMode, runAnalysis, toggleAnalysisMode, updateSettings]);
 
-  const commitVisits = useCallback(() => {
-    const parsed = Math.round(Number(visitsDraft));
-    if (Number.isFinite(parsed) && parsed > 0) {
-      updateSettings({ katagoVisits: Math.min(200000, parsed) });
+  // The score and the territory shading belong to the position that was
+  // counted. Once anyone plays, both are stale and disappear together.
+  useEffect(() => {
+    if (scoredAtMoveCountRef.current === null) return;
+    if (moveHistory.length === scoredAtMoveCountRef.current) return;
+    scoredAtMoveCountRef.current = null;
+    setScoreText(null);
+    setShowTerritory(false);
+  }, [moveHistory.length]);
+
+  const commitThinkTime = useCallback(() => {
+    const seconds = Number(thinkSecondsDraft);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      // Time is the controlling limit, so leave the visit cap far above what
+      // the engine can reach inside that window.
+      updateSettings({
+        katagoMaxTimeMs: Math.round(Math.min(300, Math.max(1, seconds)) * 1000),
+        katagoVisits: 200000,
+      });
     } else {
-      setVisitsDraft(String(useGameStore.getState().settings.katagoVisits));
+      setThinkSecondsDraft(String(Math.round(useGameStore.getState().settings.katagoMaxTimeMs / 1000)));
     }
-  }, [visitsDraft, updateSettings]);
+  }, [thinkSecondsDraft, updateSettings]);
 
   const handleTogglePause = useCallback(() => {    setPausedAi((wasPaused) => {
       const nextPaused = !wasPaused;
@@ -227,54 +317,17 @@ export const SimpleApp: React.FC = () => {
 
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-[var(--ui-bg)] text-[var(--ui-text)]">
-      <header className="flex flex-wrap items-center gap-2 border-b border-[var(--ui-border)] bg-[var(--ui-bar)] px-3 py-2">
-        <div className="mr-auto flex items-center gap-2">
+      <header className="flex items-center justify-between gap-2 border-b border-[var(--ui-border)] bg-[var(--ui-bar)] px-3 py-2">
+        <div className="flex items-center gap-2">
           <span className="text-base font-semibold tracking-wide">围棋</span>
-          <span className="hidden text-xs text-[var(--ui-text-muted)] sm:inline">简化对弈版</span>
+          <span className="text-xs text-[var(--ui-text-muted)]">
+            {playMode === 'pvp'
+              ? '人人对弈'
+              : playMode === 'pva'
+                ? `人对 AI · 你执${humanColor === 'black' ? '黑' : '白'}`
+                : 'AI 对 AI'}
+          </span>
         </div>
-
-        <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
-          对弈
-          <select
-            className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1 text-sm text-[var(--ui-text)]"
-            value={playMode}
-            onChange={(event) => setPlayMode(event.target.value as PlayMode)}
-          >
-            <option value="pvp">人人对弈</option>
-            <option value="pva">人对 AI</option>
-            <option value="aiai">AI 对 AI</option>
-          </select>
-        </label>
-
-        {playMode === 'pva' && (
-          <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
-            我执
-            <select
-              className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1 text-sm text-[var(--ui-text)]"
-              value={humanColor}
-              onChange={(event) => setHumanColor(event.target.value as Player)}
-            >
-              <option value="black">黑</option>
-              <option value="white">白</option>
-            </select>
-          </label>
-        )}
-
-        <label className="flex items-center gap-1 text-xs text-[var(--ui-text-muted)]">
-          分析
-          <select
-            className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1 text-sm text-[var(--ui-text)]"
-            value={isAnalysisMode ? 'on' : 'off'}
-            onChange={() => {
-              toggleAnalysisMode();
-              setScoreText(null);
-              setShowTerritory(false);
-            }}
-          >
-            <option value="off">关闭</option>
-            <option value="on">实时</option>
-          </select>
-        </label>
 
         <button
           type="button"
@@ -394,6 +447,31 @@ export const SimpleApp: React.FC = () => {
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-[var(--ui-text-muted)]">对局</h3>
               <label className="flex items-center justify-between gap-3 text-sm">
+                对弈模式
+                <select
+                  className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
+                  value={playMode}
+                  onChange={(event) => setPlayMode(event.target.value as PlayMode)}
+                >
+                  <option value="pvp">人人对弈</option>
+                  <option value="pva">人对 AI</option>
+                  <option value="aiai">AI 对 AI</option>
+                </select>
+              </label>
+              {playMode === 'pva' && (
+                <label className="flex items-center justify-between gap-3 text-sm">
+                  我执
+                  <select
+                    className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
+                    value={humanColor}
+                    onChange={(event) => setHumanColor(event.target.value as Player)}
+                  >
+                    <option value="black">黑</option>
+                    <option value="white">白</option>
+                  </select>
+                </label>
+              )}
+              <label className="flex items-center justify-between gap-3 text-sm">
                 棋盘大小
                 <select
                   className="rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
@@ -463,23 +541,19 @@ export const SimpleApp: React.FC = () => {
               <p className="text-xs text-[var(--ui-text-muted)]">
                 WebGPU 更快；浏览器不支持时会自动回退到 WASM。切换后下一次 AI 落子或分析生效。
               </p>
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span>AI 棋力</span>
-                <span className="text-[var(--ui-text-muted)]">默认最强（约 9 段强度）</span>
-              </div>
               <label className="flex items-center justify-between gap-3 text-sm">
-                思考次数
+                思考时间（秒）
                 <input
                   type="number"
                   min={1}
-                  max={200000}
-                  step={100}
+                  max={300}
+                  step={1}
                   className="w-28 rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-2 py-1"
-                  value={visitsDraft}
-                  onChange={(event) => setVisitsDraft(event.target.value)}
-                  onBlur={commitVisits}
+                  value={thinkSecondsDraft}
+                  onChange={(event) => setThinkSecondsDraft(event.target.value)}
+                  onBlur={commitThinkTime}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') commitVisits();
+                    if (event.key === 'Enter') commitThinkTime();
                   }}
                 />
               </label>
@@ -516,27 +590,27 @@ export const SimpleApp: React.FC = () => {
               </label>
             </section>
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-md border border-[var(--ui-border)] px-4 py-2 text-sm"
-                onClick={() => {
-                  commitVisits();
-                  setSettingsOpen(false);
-                }}
-              >
-                完成
-              </button>
+            <div className="mt-6 flex justify-between gap-2">
               <button
                 type="button"
                 className="rounded-md border border-[var(--ui-accent)] bg-[var(--ui-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--ui-accent)]"
                 onClick={() => {
-                  commitVisits();
+                  commitThinkTime();
                   setSettingsOpen(false);
                   handleNewGame();
                 }}
               >
                 保存并开始新对局
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-[var(--ui-border)] px-4 py-2 text-sm"
+                onClick={() => {
+                  commitThinkTime();
+                  setSettingsOpen(false);
+                }}
+              >
+                完成
               </button>
             </div>
           </div>
