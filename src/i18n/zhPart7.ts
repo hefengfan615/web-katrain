@@ -45,6 +45,9 @@ export const ZH_PART7: Record<string, string> = {
   "Open game": "打开对局",
   "Load game, board photo, or model weights": "加载对局、棋盘照片或模型权重",
   "AI to play": "轮到 AI",
+  "Empty board": "空棋盘",
+  "Save copy": "保存副本",
+  "Arrow keys move a cursor over the board; Enter plays there.": "方向键在棋盘上移动光标；按 Enter 落子。",
 };
 
 export const ZH_TEMPLATES_SEVEN: Array<[string, string]> = [
