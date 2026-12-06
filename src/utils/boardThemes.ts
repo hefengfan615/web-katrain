@@ -15,6 +15,8 @@ export type ThemeStoneConfig = {
   imageOffsetY?: string;
   borderColor?: string;
   borderWidth?: string;
+  /** Radial gradient stops, centre first, for themes that draw stones on canvas. */
+  gradient?: Array<{ offset: number; color: string }>;
 };
 
 export type ThemeBoardConfig = {
@@ -56,6 +58,46 @@ const KATRAN_STONES = {
 } satisfies { black: ThemeStoneConfig; white: ThemeStoneConfig };
 
 const THEMES: Record<BoardThemeId, BoardThemeConfig> = {
+  cosumi: {
+    id: 'cosumi',
+    name: 'COSUMI',
+    description: 'Warm flat board with softly shaded stones, after cosumi.net',
+    board: {
+      backgroundColor: '#cda255',
+      borderColor: '#b8903f',
+      foregroundColor: '#4a4a4a',
+      borderWidth: 0,
+    },
+    stones: {
+      black: {
+        backgroundColor: '#232323',
+        foregroundColor: '#ffffff',
+        size: '94%',
+        gradient: [
+          { offset: 0, color: '#6e6e6e' },
+          { offset: 0.33, color: '#5f5f5f' },
+          { offset: 0.57, color: '#505050' },
+          { offset: 0.76, color: '#414141' },
+          { offset: 0.9, color: '#323232' },
+          { offset: 1, color: '#232323' },
+        ],
+      },
+      white: {
+        backgroundColor: '#f5f5f5',
+        foregroundColor: '#111111',
+        size: '94%',
+        gradient: [
+          { offset: 0, color: '#ffffff' },
+          { offset: 0.33, color: '#f1f1f1' },
+          { offset: 0.57, color: '#e3e3e3' },
+          { offset: 0.76, color: '#d5d5d5' },
+          { offset: 0.9, color: '#c7c7c7' },
+          { offset: 1, color: '#b9b9b9' },
+        ],
+      },
+    },
+    coordColor: '#3a3a33',
+  },
   bamboo: {
     id: 'bamboo',
     name: 'Bamboo (Classic)',

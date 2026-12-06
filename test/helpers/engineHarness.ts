@@ -11,7 +11,7 @@ import { fillInputsV7FastForPosition } from '../../src/engine/katago/positionInp
 import { BOARD_AREA, BOARD_SIZE, setBoardSize } from '../../src/engine/katago/fastBoard';
 import type { BoardState, GameRules, Move, Player } from '../../src/types';
 
-export const MODEL_PATH = path.resolve(__dirname, '../../public/models/katago-small.bin.gz');
+export const MODEL_PATH = path.resolve(__dirname, '../../public/models/katago-b10c128.bin.gz');
 export const GOLDEN_MODEL_PATH = path.resolve(
   __dirname,
   '../fixtures/models/g170-b6c96-s175395328-d26788732.bin.gz',

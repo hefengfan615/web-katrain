@@ -2,6 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { useGameStore } from '../src/store/gameStore';
+import { getBoardTheme } from '../src/utils/boardThemes';
 
 /**
  * The default board is the largest thing a first visit downloads after the main
@@ -15,13 +16,14 @@ import { useGameStore } from '../src/store/gameStore';
  */
 const BOARD = 'public/themes/hikaru/board.svg';
 
-describe('default board asset', () => {
-  it('is the theme a first visit actually loads', () => {
+describe('default board theme', () => {
+  it('is the asset-free COSUMI theme a first visit draws', () => {
     // If the default moves, this file is guarding the wrong asset.
-    expect(useGameStore.getState().settings.boardTheme).toBe('hikaru');
+    expect(useGameStore.getState().settings.boardTheme).toBe('cosumi');
+    expect(getBoardTheme('cosumi').board.texture).toBeUndefined();
   });
 
-  it('stays within the size it was reduced to', () => {
+  it('keeps the Hikaru board asset within the size it was reduced to', () => {
     const raw = readFileSync(BOARD);
     const gzipped = gzipSync(raw, { level: 9 }).byteLength;
     // Was 292,019 raw / 112,248 gzipped before the coordinates were rounded.

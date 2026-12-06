@@ -134,6 +134,7 @@ export interface GameNode {
 }
 
 export type BoardThemeId =
+  | 'cosumi'
   | 'bamboo'
   | 'flat'
   | 'dark'

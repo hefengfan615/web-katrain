@@ -4,17 +4,26 @@ export const KATAGO_RECOMMENDED_MODEL_URL =
 export const KATAGO_RECOMMENDED_MODEL_UPLOADED = '2024-05-26';
 export const KATAGO_RECOMMENDED_MODEL_SIZE = '~96 MB';
 
-export const KATAGO_SMALL_MODEL_PATH = 'models/katago-small.bin.gz';
+export const KATAGO_SMALL_MODEL_PATH = 'models/katago-b10c128.bin.gz';
 export const KATAGO_SMALL_MODEL_NAME = 'g170e-b10c128-s1141046784-d204142634';
+/** Names used before the bundled net moved to its own file name. */
+export const KATAGO_LEGACY_SMALL_MODEL_NAMES = [
+  'katago-small',
+  'g170-b6c96-s175395328-d26788732',
+] as const;
 
-/** Recognize the shipped test network by filename or its loaded model name. */
+/** Recognize the shipped network by filename or its loaded model name. */
 export function isSmallKataGoModel(modelUrl?: string | null, modelName?: string | null): boolean {
   return [modelUrl, modelName].some((value) => {
     if (!value) return false;
     let name = value.trim().split(/[?#]/)[0]?.split('/').pop() ?? '';
     try { name = decodeURIComponent(name); } catch { /* Keep malformed names literal. */ }
     name = name.replace(/\.(?:bin|txt)(?:\.gz)?$/, '');
-    return name === 'katago-small' || name === KATAGO_SMALL_MODEL_NAME;
+    return (
+      name === 'katago-b10c128' ||
+      name === KATAGO_SMALL_MODEL_NAME ||
+      KATAGO_LEGACY_SMALL_MODEL_NAMES.includes(name as (typeof KATAGO_LEGACY_SMALL_MODEL_NAMES)[number])
+    );
   });
 }
 

@@ -80,6 +80,7 @@ export const SimpleApp: React.FC = () => {
   const passTurn = useGameStore((state) => state.passTurn);
   const undoMove = useGameStore((state) => state.undoMove);
   const scheduleAiMove = useGameStore((state) => state.scheduleAiMove);
+  const cancelAiMove = useGameStore((state) => state.cancelAiMove);
   const toggleAnalysisMode = useGameStore((state) => state.toggleAnalysisMode);
   const runAnalysis = useGameStore((state) => state.runAnalysis);
   const updateSettings = useGameStore((state) => state.updateSettings);
@@ -91,6 +92,9 @@ export const SimpleApp: React.FC = () => {
   const [humanColor, setHumanColor] = useState<Player>(() => readSimplePrefs().humanColor);
   const [pausedAi, setPausedAi] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pageHidden, setPageHidden] = useState(
+    () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+  );
   const [scoreText, setScoreText] = useState<string | null>(null);
   const [scoreBusy, setScoreBusy] = useState(false);
   const [showTerritory, setShowTerritory] = useState(false);
@@ -163,12 +167,14 @@ export const SimpleApp: React.FC = () => {
   }, []);
 
   // The simplified UI plays at full strength ("9 dan"); rank-style weakening
-  // from the earlier build must not linger in stored settings.
+  // and the old anime board from the earlier build must not linger in stored
+  // settings.
   useEffect(() => {
     if (settings.aiStrategy !== 'default') updateSettings({ aiStrategy: 'default' });
     // Stones and the placement marker must sit exactly on the intersection;
     // the optional fuzzy jitter would move every stone off-centre.
     if (settings.fuzzyStonePlacement) updateSettings({ fuzzyStonePlacement: false });
+    if (settings.boardTheme !== 'cosumi') updateSettings({ boardTheme: 'cosumi' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -183,6 +189,16 @@ export const SimpleApp: React.FC = () => {
     document.documentElement.lang = 'zh-Hans';
     document.documentElement.dataset.uiTheme = settings.uiTheme;
   }, [settings.uiTheme]);
+
+  // A hidden tab or an open settings dialog is not a game position the AI
+  // should be spending the engine on.
+  useEffect(() => {
+    const update = () => setPageHidden(document.visibilityState === 'hidden');
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+
+  const aiSuspended = settingsOpen || pageHidden;
 
   const setAiSide = useCallback((mode: PlayMode, color: Player) => {
     if (mode === 'pvp') {
@@ -202,9 +218,25 @@ export const SimpleApp: React.FC = () => {
     setPausedAi(false);
   }, [playMode, humanColor, setAiSide]);
 
+  // Pause the engine while the settings dialog is open or the tab is hidden,
+  // and pick the game back up when the player returns.
+  useEffect(() => {
+    if (playMode === 'pvp') return;
+    if (aiSuspended) {
+      cancelAiMove();
+      useGameStore.setState({ isAiPlaying: false, isAiThinking: false });
+      return;
+    }
+    if (pausedAi) return;
+    useGameStore.setState({
+      isAiPlaying: true,
+      aiColor: playMode === 'pva' ? other(humanColor) : useGameStore.getState().currentPlayer,
+    });
+  }, [aiSuspended, playMode, humanColor, pausedAi, cancelAiMove]);
+
   // Drive AI moves. AI-vs-AI alternates the engine color on every turn.
   useEffect(() => {
-    if (playMode === 'pvp' || pausedAi) return;
+    if (playMode === 'pvp' || pausedAi || aiSuspended) return;
     if (endState) return;
     if (playMode === 'pva') {
       if (!isAiPlaying || currentPlayer !== aiColor) return;
@@ -213,7 +245,7 @@ export const SimpleApp: React.FC = () => {
       useGameStore.setState({ isAiPlaying: true, aiColor: currentPlayer });
     }
     if (!isAiThinking) scheduleAiMove(260);
-  }, [playMode, pausedAi, endState, currentPlayer, aiColor, isAiPlaying, isAiThinking, scheduleAiMove]);
+  }, [playMode, pausedAi, aiSuspended, endState, currentPlayer, aiColor, isAiPlaying, isAiThinking, scheduleAiMove]);
 
   const handleNewGame = useCallback(() => {
     startNewGame({ komi: draftKomi, rules, boardSize, handicap });

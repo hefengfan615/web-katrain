@@ -121,7 +121,7 @@ npm run dev
 
 The first dev or production build may take a moment. The `predev` and
 `prebuild` hooks copy TensorFlow.js WASM files into `public/tfjs/` and ensure
-the bundled KataGo network exists at `public/models/katago-small.bin.gz`.
+the bundled KataGo network exists at `public/models/katago-b10c128.bin.gz`.
 
 | Command | Purpose |
 | --- | --- |

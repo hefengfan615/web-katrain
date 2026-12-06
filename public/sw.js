@@ -28,7 +28,7 @@ const PRECACHE_URLS = [
   // by the browser, the OS or a crawler, never by the running app, and never
   // wanted offline. They stay runtime-cacheable like any other image, so
   // nothing is lost if something does ask for them.
-  './models/katago-small.bin.gz',
+  './models/katago-b10c128.bin.gz',
   // One of the three TFJS builds, not all three. TFJS picks exactly one at
   // runtime: the threaded one only when the page is cross-origin isolated, the
   // plain one only where SIMD is missing, and the SIMD one otherwise. The
@@ -43,11 +43,8 @@ const PRECACHE_URLS = [
   // the others stay cache-first at runtime, so a self-hosted deployment that
   // does send the headers still keeps its threaded build after using it once.
   './tfjs/tfjs-backend-wasm-simd.wasm',
-  // The default Hikaru board loads before this worker controls a first visit.
-  // Runtime caching cannot recover those requests after the network goes away.
-  './themes/hikaru/board.svg',
-  './themes/hikaru/stone-black.svg',
-  './themes/hikaru/stone-white.svg',
+  // The default COSUMI board is drawn on canvas with no image assets, so no
+  // theme files need to be here. Other themes stay cache-first on use.
   // Shared markers and graph paper are used under every theme. Other board
   // textures and stones stay cache-first on use, including the 484KB of images
   // belonging only to bamboo, flat and dark.

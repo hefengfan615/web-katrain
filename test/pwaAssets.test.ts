@@ -99,7 +99,7 @@ describe('PWA assets', () => {
     const precache = sw.slice(sw.indexOf('const PRECACHE_URLS'), sw.indexOf('];', sw.indexOf('const PRECACHE_URLS')));
 
     // The engine and its runtime are the offline promise, so the model is here.
-    expect(precache).toContain('./models/katago-small.bin.gz');
+    expect(precache).toContain('./models/katago-b10c128.bin.gz');
 
     /**
      * One wasm build, not three. This used to hold all three because that is
@@ -270,7 +270,8 @@ describe('PWA assets', () => {
 
     // Include SVG themes too: the old katrain-only pattern silently omitted
     // all three of Hikaru's default assets from this guard and the precache.
-    expect(usedByDefault.size).toBeGreaterThan(0);
+    // The COSUMI default draws its board and stones on canvas, so it may have
+    // no assets at all; every other theme's assets must stay out of the shell.
     for (const asset of usedByDefault) expect(precache).toContain(asset);
     expect(onlyOtherThemes.length).toBeGreaterThanOrEqual(3);
     for (const asset of onlyOtherThemes) expect(precache).not.toContain(asset);

@@ -10,7 +10,7 @@ const SHOULD_FETCH_KATRAIN_MODEL = process.env.FETCH_KATRAIN_MODEL === '1';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(projectRoot, 'public', 'models');
-const outPath = path.join(outDir, 'katago-small.bin.gz');
+const outPath = path.join(outDir, 'katago-b10c128.bin.gz');
 const katrainSrcPath = path.resolve(projectRoot, '..', 'katrain-ref', 'katrain', 'models', KATRAIN_MODEL_NAME);
 const katrainOutPath = path.join(outDir, KATRAIN_MODEL_NAME);
 

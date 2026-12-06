@@ -22,7 +22,7 @@ binary and does not require a backend server.
 
 ## Model Loading
 
-The default model URL points to `models/katago-small.bin.gz`, resolved through
+The default model URL points to `models/katago-b10c128.bin.gz`, resolved through
 the app base path. `scripts/fetch-katago-small-model.mjs` downloads the tiny
 test network when it is missing.
 
@@ -235,7 +235,7 @@ what the network says:
   the same black-perspective frame as the root, and `pointsLost` must be
   measured from the mover's point of view for both colours.
 
-Both files skip themselves when `public/models/katago-small.bin.gz` is absent,
+Both files skip themselves when `public/models/katago-b10c128.bin.gz` is absent,
 so `npm test` still works before `npm run fetch:model`.
 
 ### Root Symmetry

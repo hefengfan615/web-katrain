@@ -32,6 +32,18 @@ describe('normalizeStoredSettings', () => {
     expect(normalizeStoredSettings({ katagoVisits: 501 })?.katagoVisits).toBe(501);
   });
 
+  it('moves the old bundled network URL to the current b10 file', () => {
+    const settings = normalizeStoredSettings({
+      katagoModelUrl: '/web-katrain/models/katago-small.bin.gz',
+    });
+    expect(settings?.katagoModelUrl).toMatch(/\/models\/katago-b10c128\.bin\.gz$/);
+  });
+
+  it('leaves a user-chosen external network alone', () => {
+    const url = 'https://example.com/models/kata1-b18c384nbt.bin.gz';
+    expect(normalizeStoredSettings({ katagoModelUrl: url })?.katagoModelUrl).toBe(url);
+  });
+
   it('refuses anything that is not a settings object', () => {
     expect(normalizeStoredSettings(null)).toBeNull();
     expect(normalizeStoredSettings(undefined)).toBeNull();

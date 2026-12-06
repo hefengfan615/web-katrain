@@ -38,7 +38,7 @@ The Vite dev server sends the COOP/COEP headers required for threaded WASM.
 | `npm run lint` | Run ESLint. |
 | `npm run build` | Run `tsc -b` and build Vite output into `dist/`. |
 | `npm run preview` | Serve `dist/` locally with preview headers. |
-| `npm run fetch:model` | Ensure `public/models/katago-small.bin.gz` exists. |
+| `npm run fetch:model` | Ensure `public/models/katago-b10c128.bin.gz` exists. |
 | `npm run copy:tfjs-wasm` | Copy TensorFlow.js WASM binaries into `public/tfjs/`. |
 | `npm run audit` | Run `npm audit --audit-level=moderate`. |
 
@@ -60,7 +60,7 @@ The Vite dev server sends the COOP/COEP headers required for threaded WASM.
 
 Normal dev and build commands keep two generated asset groups ready:
 
-- `public/models/katago-small.bin.gz`: the bundled 11 MB b10c128 KataGo network.
+- `public/models/katago-b10c128.bin.gz`: the bundled 11 MB b10c128 KataGo network.
 - `public/tfjs/*.wasm`: copied from `@tensorflow/tfjs-backend-wasm`.
 
 These files are runtime assets, not application source. If they are missing,

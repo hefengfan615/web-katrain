@@ -178,7 +178,7 @@ describe('service worker install', () => {
 
     expect(added).toContain('./');
     expect(added).toContain('./index.html');
-    expect(added).toContain('./models/katago-small.bin.gz');
+    expect(added).toContain('./models/katago-b10c128.bin.gz');
   });
 
   it('precaches the one TFJS build the deployed site can actually run', () => {
@@ -198,17 +198,17 @@ describe('service worker install', () => {
 
   it('still installs when a large optional asset cannot be fetched', async () => {
     // `addAll` is atomic. Precaching the whole list through it meant one failed
-    // request — the 3.7MB model over a bad connection, most likely — rejected
+    // request — the 11MB model over a bad connection, most likely — rejected
     // the install, so the worker never activated and the app had no offline
     // support at all, silently, and again on the next visit.
     const { added } = await runInstall({
-      failing: ['./models/katago-small.bin.gz', './tfjs/tfjs-backend-wasm-simd.wasm', 'https://example.test/assets/katago-worker-DDD.js'],
+      failing: ['./models/katago-b10c128.bin.gz', './tfjs/tfjs-backend-wasm-simd.wasm', 'https://example.test/assets/katago-worker-DDD.js'],
     });
 
     expect(added).toContain('./');
     expect(added).toContain('./index.html');
     expect(added).toContain('./pwa/icon-192.png');
-    expect(added).not.toContain('./models/katago-small.bin.gz');
+    expect(added).not.toContain('./models/katago-b10c128.bin.gz');
     expect(added).not.toContain('https://example.test/assets/katago-worker-DDD.js');
   });
 
@@ -279,9 +279,9 @@ describe('service worker fetch', () => {
   it('answers a cache-first asset without touching the network', async () => {
     let networkCalls = 0;
     const { answered } = runFetch({
-      url: `${ORIGIN}/models/katago-small.bin.gz`,
+      url: `${ORIGIN}/models/katago-b10c128.bin.gz`,
       network: () => { networkCalls += 1; return response('from network'); },
-      seeded: { [SHELL]: { [`${ORIGIN}/models/katago-small.bin.gz`]: response('from cache') } },
+      seeded: { [SHELL]: { [`${ORIGIN}/models/katago-b10c128.bin.gz`]: response('from cache') } },
     });
 
     expect((await answered!)?.body).toBe('from cache');
@@ -391,7 +391,7 @@ describe('assets the page reports having used', () => {
   it('refuses anything that is not one', async () => {
     expect(await report([
       'https://cdn.example.com/assets/tracker.js',
-      'https://example.test/models/katago-small.bin.gz',
+      'https://example.test/models/katago-b10c128.bin.gz',
       'not a url at all',
       42,
       null,

@@ -1041,6 +1041,7 @@ export const GoBoard: React.FC<GoBoardProps> = ({
         borderWidth: parseEm(config.borderWidth, stoneDiameter),
         borderColor: config.borderColor,
         fillStyle: config.backgroundColor ?? null,
+        gradient: config.gradient ?? null,
       };
     };
     const blackStyle = stoneStyleFor(boardTheme.stones.black);
@@ -1121,6 +1122,11 @@ export const GoBoard: React.FC<GoBoardProps> = ({
         } else {
           ctx.beginPath();
           ctx.fillStyle = cell === 'black' ? blackFill : whiteFill;
+          if (style.gradient) {
+            const gradient = ctx.createRadialGradient(stoneCx, stoneCy, 0, stoneCx, stoneCy, radius);
+            for (const stop of style.gradient) gradient.addColorStop(stop.offset, stop.color);
+            ctx.fillStyle = gradient;
+          }
           ctx.arc(stoneCx, stoneCy, radius, 0, Math.PI * 2);
           ctx.fill();
           if (style.borderWidth > 0 && style.borderColor) {
@@ -1623,7 +1629,9 @@ export const GoBoard: React.FC<GoBoardProps> = ({
 
     const d = toDisplay(lastMove.x, lastMove.y);
     const stoneDiameter = 2 * (cellSize * STONE_SIZE);
-    const innerDiameter = stoneDiameter * 0.8;
+    // COSUMI marks the last move with a small dot; the larger ring used by the
+    // KaTrain themes would swallow most of a stone.
+    const innerDiameter = stoneDiameter * (boardTheme.id === 'cosumi' ? 0.24 : 0.8);
     const left = originX + d.x * cellSize - innerDiameter / 2;
     const top = originY + d.y * cellSize - innerDiameter / 2;
     const color = cell === 'black' ? rgba(STONE_COLORS.white) : rgba(STONE_COLORS.black);
@@ -1647,7 +1655,7 @@ export const GoBoard: React.FC<GoBoardProps> = ({
 
     // Standout-move halo: the last move matched the engine's top choice.
     const bestCandidate = currentNode.parent?.analysis?.moves?.find((m) => m.order === 0);
-    if (bestCandidate && bestCandidate.x === lastMove.x && bestCandidate.y === lastMove.y) {
+    if (boardTheme.id !== 'cosumi' && bestCandidate && bestCandidate.x === lastMove.x && bestCandidate.y === lastMove.y) {
       const haloRadius = stoneDiameter / 2 + Math.max(1, cellSize * 0.02);
       ctx.beginPath();
       ctx.arc(originX + d.x * cellSize, originY + d.y * cellSize, haloRadius, 0, Math.PI * 2);
@@ -1655,7 +1663,7 @@ export const GoBoard: React.FC<GoBoardProps> = ({
       ctx.lineWidth = Math.max(1.5, cellSize * 0.05);
       ctx.stroke();
     }
-  }, [board, cellSize, currentNode, lastMove, originX, originY, setupOverlayCanvas, stoneTextureVersion, toDisplay, releaseOverlayCanvas]);
+  }, [board, cellSize, currentNode, lastMove, originX, originY, setupOverlayCanvas, stoneTextureVersion, toDisplay, releaseOverlayCanvas, boardTheme.id]);
 
   useEffect(() => {
     const canvas = ringsCanvasRef.current;

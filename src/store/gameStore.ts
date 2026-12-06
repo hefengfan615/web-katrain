@@ -189,6 +189,8 @@ interface GameStore extends GameState {
   toggleTimerPaused: () => void;
   playMove: (x: number, y: number, isLoad?: boolean) => void;
   makeAiMove: (opts?: { force?: boolean }) => void;
+  /** Abandon the AI search in flight without touching whose turn it is. */
+  cancelAiMove: () => void;
   scheduleAiMove: (delayMs?: number) => void;
   undoMove: () => void; // Go back
   navigateBack: () => void;
@@ -354,6 +356,17 @@ const isLegacyDefaultModelUrl = (value: string): boolean => {
   );
 };
 
+/**
+ * Earlier builds shipped the bundled net as `katago-small.bin.gz`. Stored
+ * settings still point at that URL, and the PWA may serve its cached copy, so
+ * rewrite every bundled-net URL to the content-named file that holds the
+ * current b10c128 weights.
+ */
+const isPreviousBundledModelUrl = (value: string): boolean => {
+  const path = value.split(/[?#]/)[0] ?? '';
+  return /\/models\/(?:katago-small|g170-b6c96-s175395328-d26788732)\.bin\.gz$/.test(path);
+};
+
 const resolveModelUrlForFetch = (value: string): string => {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
@@ -402,9 +415,11 @@ export function normalizeStoredSettings(
     if ('katagoModelUrl' in parsed) {
       const normalized = normalizeModelUrl((parsed as { katagoModelUrl?: unknown }).katagoModelUrl);
       if (normalized) {
-        (parsed as { katagoModelUrl: string }).katagoModelUrl = isLegacySettings && isLegacyDefaultModelUrl(normalized)
-          ? publicUrl(KATAGO_SMALL_MODEL_PATH)
-          : normalized;
+        (parsed as { katagoModelUrl: string }).katagoModelUrl =
+          isPreviousBundledModelUrl(normalized) ||
+          (isLegacySettings && isLegacyDefaultModelUrl(normalized))
+            ? publicUrl(KATAGO_SMALL_MODEL_PATH)
+            : normalized;
       } else {
         delete (parsed as { katagoModelUrl?: unknown }).katagoModelUrl;
       }
@@ -1338,7 +1353,7 @@ const defaultSettings: GameSettings = {
   fuzzyStonePlacement: false,
   showNextMovePreview: true,
   moveConfirmation: true,
-  boardTheme: 'hikaru',
+  boardTheme: 'cosumi',
   // 'system' resolves to noir/light per the device's color-scheme preference.
   uiTheme: 'system',
   uiDensity: 'comfortable',
@@ -4580,6 +4595,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (!state.isAiPlaying || state.currentPlayer !== state.aiColor) return;
     aiMoveWorkIsOnDemand = false;
     scheduleAiMoveTask(() => get().makeAiMove(), delayMs);
+  },
+
+  cancelAiMove: () => {
+    cancelAiMoveWork();
+    if (get().isAiThinking) set({ isAiThinking: false });
   },
 
 	  makeAiMove: (opts) => {
