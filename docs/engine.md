@@ -204,7 +204,8 @@ telling the truth?" are separate questions. Two test files answer the second.
 
 `test/engineGolden.test.ts` pins the raw network against KataGo itself. KataGo's
 repository records the output of its own binary running
-`g170-b6c96-s175395328-d26788732` -- the model this repo ships -- on a 5x5
+`g170-b6c96-s175395328-d26788732` -- kept as a test fixture, not the shipped
+model -- on a 5x5
 position, in `cpp/tests/results/runNNOnTinyBoardTest.txt` (white to play,
 Tromp-Taylor, komi 7.5, default symmetry 3). The test rebuilds that position,
 runs it through the shipped parser, graph, input planes, and post-processing,

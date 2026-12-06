@@ -60,7 +60,7 @@ The Vite dev server sends the COOP/COEP headers required for threaded WASM.
 
 Normal dev and build commands keep two generated asset groups ready:
 
-- `public/models/katago-small.bin.gz`: a small KataGo test model.
+- `public/models/katago-small.bin.gz`: the bundled 11 MB b10c128 KataGo network.
 - `public/tfjs/*.wasm`: copied from `@tensorflow/tfjs-backend-wasm`.
 
 These files are runtime assets, not application source. If they are missing,

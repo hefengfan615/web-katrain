@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as tf from '@tensorflow/tfjs';
 
-import { loadHarnessModel, runsEngineSuites } from './helpers/engineHarness';
+import { loadGoldenModel, runsEngineSuites } from './helpers/engineHarness';
 import { postprocessKataGoV8 } from '../src/engine/katago/evalV8';
 import { fillInputsV7Fast } from '../src/engine/katago/featuresV7Fast';
 import {
@@ -18,8 +18,8 @@ import {
 // Ground truth from KataGo itself.
 //
 // cpp/tests/results/runNNOnTinyBoardTest.txt in the KataGo repo is the recorded
-// output of real KataGo running g170-b6c96-s175395328-d26788732 -- the exact model
-// this repo ships as public/models/katago-small.bin.gz -- on a 5x5 board, white to
+// output of real KataGo running g170-b6c96-s175395328-d26788732 -- kept as a
+// test fixture in test/fixtures/models/ -- on a 5x5 board, white to
 // play, Tromp-Taylor rules, komi 7.5, no move history, default symmetry 3.
 //
 //   .....
@@ -78,8 +78,8 @@ function symPoint(x: number, y: number, n: number, sym: number): [number, number
 }
 
 describe.skipIf(!runsEngineSuites())('KataGo golden reference', () => {
-  it('reproduces KataGo raw NN output for the shipped model', async () => {
-    const model = await loadHarnessModel();
+  it('reproduces KataGo raw NN output for the golden fixture model', async () => {
+    const model = await loadGoldenModel();
     expect(model.modelVersion).toBe(8);
     setBoardSize(SIZE);
 

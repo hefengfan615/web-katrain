@@ -12,6 +12,10 @@ import { BOARD_AREA, BOARD_SIZE, setBoardSize } from '../../src/engine/katago/fa
 import type { BoardState, GameRules, Move, Player } from '../../src/types';
 
 export const MODEL_PATH = path.resolve(__dirname, '../../public/models/katago-small.bin.gz');
+export const GOLDEN_MODEL_PATH = path.resolve(
+  __dirname,
+  '../fixtures/models/g170-b6c96-s175395328-d26788732.bin.gz',
+);
 
 export function hasModel(): boolean {
   return fs.existsSync(MODEL_PATH);
@@ -63,18 +67,27 @@ export function skipIfSearchWasCutShort(
 }
 
 let modelPromise: Promise<KataGoModelV8Tf> | null = null;
+let goldenModelPromise: Promise<KataGoModelV8Tf> | null = null;
+
+function loadModelFromPath(modelPath: string): Promise<KataGoModelV8Tf> {
+  return (async () => {
+    await tf.setBackend('cpu');
+    await tf.ready();
+    const gz = fs.readFileSync(modelPath);
+    const raw = zlib.gunzipSync(gz);
+    return new KataGoModelV8Tf(parseKataGoModelV8(new Uint8Array(raw)));
+  })();
+}
 
 export function loadHarnessModel(): Promise<KataGoModelV8Tf> {
-  if (!modelPromise) {
-    modelPromise = (async () => {
-      await tf.setBackend('cpu');
-      await tf.ready();
-      const gz = fs.readFileSync(MODEL_PATH);
-      const raw = zlib.gunzipSync(gz);
-      return new KataGoModelV8Tf(parseKataGoModelV8(new Uint8Array(raw)));
-    })();
-  }
+  if (!modelPromise) modelPromise = loadModelFromPath(MODEL_PATH);
   return modelPromise;
+}
+
+/** The network whose raw output KataGo recorded for the golden test. */
+export function loadGoldenModel(): Promise<KataGoModelV8Tf> {
+  if (!goldenModelPromise) goldenModelPromise = loadModelFromPath(GOLDEN_MODEL_PATH);
+  return goldenModelPromise;
 }
 
 export type Position = {

@@ -5,7 +5,7 @@ export const KATAGO_RECOMMENDED_MODEL_UPLOADED = '2024-05-26';
 export const KATAGO_RECOMMENDED_MODEL_SIZE = '~96 MB';
 
 export const KATAGO_SMALL_MODEL_PATH = 'models/katago-small.bin.gz';
-export const KATAGO_SMALL_MODEL_NAME = 'g170-b6c96-s175395328-d26788732';
+export const KATAGO_SMALL_MODEL_NAME = 'g170e-b10c128-s1141046784-d204142634';
 
 /** Recognize the shipped test network by filename or its loaded model name. */
 export function isSmallKataGoModel(modelUrl?: string | null, modelName?: string | null): boolean {
