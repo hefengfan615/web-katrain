@@ -15,8 +15,8 @@ describe('settings defaults', () => {
     expect(useGameStore.getState().settings.hapticFeedback).toBe(true);
   });
 
-  it('enables fuzzy stone placement by default', () => {
-    expect(useGameStore.getState().settings.fuzzyStonePlacement).toBe(true);
+  it('keeps stones exactly on their intersections by default', () => {
+    expect(useGameStore.getState().settings.fuzzyStonePlacement).toBe(false);
   });
 });
 
