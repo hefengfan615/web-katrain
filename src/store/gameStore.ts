@@ -1335,7 +1335,7 @@ const defaultSettings: GameSettings = {
   showBoardControls: true,
   showAnalysisBar: true,
   noteFontScale: 1,
-  fuzzyStonePlacement: true,
+  fuzzyStonePlacement: false,
   showNextMovePreview: true,
   moveConfirmation: true,
   boardTheme: 'hikaru',

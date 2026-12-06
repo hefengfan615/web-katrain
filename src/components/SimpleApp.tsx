@@ -166,6 +166,9 @@ export const SimpleApp: React.FC = () => {
   // from the earlier build must not linger in stored settings.
   useEffect(() => {
     if (settings.aiStrategy !== 'default') updateSettings({ aiStrategy: 'default' });
+    // Stones and the placement marker must sit exactly on the intersection;
+    // the optional fuzzy jitter would move every stone off-centre.
+    if (settings.fuzzyStonePlacement) updateSettings({ fuzzyStonePlacement: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -275,7 +278,10 @@ export const SimpleApp: React.FC = () => {
     scoredAtMoveCountRef.current = null;
     setScoreText(null);
     setShowTerritory(false);
-  }, [moveHistory.length]);
+    // A move ends score review: leave analysis mode as well, otherwise the
+    // board would keep running automatic analysis on the new position.
+    if (useGameStore.getState().isAnalysisMode) toggleAnalysisMode();
+  }, [moveHistory.length, toggleAnalysisMode]);
 
   const commitThinkTime = useCallback(() => {
     const seconds = Number(thinkSecondsDraft);
@@ -551,18 +557,6 @@ export const SimpleApp: React.FC = () => {
                   onBlur={commitThinkTime}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') commitThinkTime();
-                  }}
-                />
-              </label>
-              <label className="flex items-center justify-between gap-3 text-sm">
-                实时分析
-                <input
-                  type="checkbox"
-                  checked={isAnalysisMode}
-                  onChange={() => {
-                    toggleAnalysisMode();
-                    setScoreText(null);
-                    setShowTerritory(false);
                   }}
                 />
               </label>
